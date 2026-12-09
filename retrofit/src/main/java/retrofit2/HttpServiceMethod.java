@@ -61,7 +61,7 @@ abstract class HttpServiceMethod<ResponseT, ReturnT> extends ServiceMethod<Retur
               Utils.getParameterUpperBound(0, (ParameterizedType) responseType));
         }
 
-        continuationIsUnit = Utils.isUnit(responseType);
+        continuationIsUnit = responseType == Unit.class;
         // TODO figure out if type is nullable or not
         // Metadata metadata = method.getDeclaringClass().getAnnotation(Metadata.class)
         // Find the entry for method
@@ -89,7 +89,7 @@ abstract class HttpServiceMethod<ResponseT, ReturnT> extends ServiceMethod<Retur
     }
     if (requestFactory.httpMethod.equals("HEAD")
         && !Void.class.equals(responseType)
-        && !Utils.isUnit(responseType)) {
+        && !Unit.class.equals(responseType)) {
       throw methodError(method, "HEAD method must use Void or Unit as response type.");
     }
 
