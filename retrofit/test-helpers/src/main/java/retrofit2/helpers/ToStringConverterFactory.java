@@ -43,7 +43,7 @@ public class ToStringConverterFactory extends Converter.Factory {
       Annotation[] methodAnnotations,
       Retrofit retrofit) {
     if (String.class.equals(type)) {
-      return value -> RequestBody.create(MEDIA_TYPE, value);
+      return value -> RequestBody.create(value, MEDIA_TYPE);
     }
     return null;
   }

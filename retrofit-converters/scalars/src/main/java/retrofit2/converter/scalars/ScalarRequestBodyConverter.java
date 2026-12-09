@@ -28,6 +28,6 @@ final class ScalarRequestBodyConverter<T> implements Converter<T, RequestBody> {
 
   @Override
   public RequestBody convert(T value) throws IOException {
-    return RequestBody.create(MEDIA_TYPE, String.valueOf(value));
+    return RequestBody.create(String.valueOf(value), MEDIA_TYPE);
   }
 }

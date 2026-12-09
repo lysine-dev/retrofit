@@ -36,6 +36,6 @@ final class ProtoRequestBodyConverter<T extends MessageLite> implements Converte
     }
 
     byte[] bytes = value.toByteArray();
-    return RequestBody.create(MEDIA_TYPE, bytes);
+    return RequestBody.create(bytes, MEDIA_TYPE);
   }
 }

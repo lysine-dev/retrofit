@@ -55,7 +55,7 @@ public final class InvocationTest {
             .build();
 
     Example example = retrofit.create(Example.class);
-    RequestBody requestBody = RequestBody.create(MediaType.get("text/plain"), "three");
+    RequestBody requestBody = RequestBody.create("three", MediaType.get("text/plain"));
     Call<ResponseBody> call = example.postMethod("one", "two", requestBody);
 
     Invocation invocation = call.request().tag(Invocation.class);
@@ -75,7 +75,7 @@ public final class InvocationTest {
             .build();
 
     ExampleSub example = retrofit.create(ExampleSub.class);
-    RequestBody requestBody = RequestBody.create(MediaType.get("text/plain"), "three");
+    RequestBody requestBody = RequestBody.create("three", MediaType.get("text/plain"));
     Call<ResponseBody> call = example.postMethod("one", "two", requestBody);
 
     Invocation invocation = call.request().tag(Invocation.class);

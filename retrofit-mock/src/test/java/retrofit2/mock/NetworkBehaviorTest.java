@@ -163,7 +163,7 @@ public final class NetworkBehaviorTest {
 
           @Override
           public Response<?> call() throws Exception {
-            return Response.error(code++, ResponseBody.create(null, new byte[0]));
+            return Response.error(code++, ResponseBody.create(new byte[0], null));
           }
         });
 

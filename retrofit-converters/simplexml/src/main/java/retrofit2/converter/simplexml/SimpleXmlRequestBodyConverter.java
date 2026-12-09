@@ -45,6 +45,6 @@ final class SimpleXmlRequestBodyConverter<T> implements Converter<T, RequestBody
     } catch (Exception e) {
       throw new RuntimeException(e);
     }
-    return RequestBody.create(MEDIA_TYPE, buffer.readByteString());
+    return RequestBody.create(buffer.readByteString(), MEDIA_TYPE);
   }
 }

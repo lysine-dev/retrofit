@@ -49,6 +49,6 @@ final class JaxbRequestConverter<T> implements Converter<T, RequestBody> {
     } catch (JAXBException | XMLStreamException e) {
       throw new RuntimeException(e);
     }
-    return RequestBody.create(JaxbConverterFactory.XML, buffer.readByteString());
+    return RequestBody.create(buffer.readByteString(), JaxbConverterFactory.XML);
   }
 }

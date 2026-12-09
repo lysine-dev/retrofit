@@ -36,6 +36,6 @@ final class StringConverterFactory extends Converter.Factory {
       Annotation[] parameterAnnotations,
       Annotation[] methodAnnotations,
       Retrofit retrofit) {
-    return value -> RequestBody.create(MediaType.get("text/plain"), value);
+    return value -> RequestBody.create(value, MediaType.get("text/plain"));
   }
 }

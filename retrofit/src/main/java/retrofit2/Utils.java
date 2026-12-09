@@ -328,7 +328,7 @@ final class Utils {
   static ResponseBody buffer(final ResponseBody body) throws IOException {
     Buffer buffer = new Buffer();
     body.source().readAll(buffer);
-    return ResponseBody.create(body.contentType(), body.contentLength(), buffer);
+    return ResponseBody.create(buffer, body.contentType(), body.contentLength());
   }
 
   static Type getParameterUpperBound(int index, ParameterizedType type) {

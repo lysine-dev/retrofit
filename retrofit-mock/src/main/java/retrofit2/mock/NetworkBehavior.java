@@ -70,7 +70,7 @@ public final class NetworkBehavior {
   private volatile Throwable failureException;
   private volatile int errorPercent = DEFAULT_ERROR_PERCENT;
   private volatile Callable<Response<?>> errorFactory =
-      () -> Response.error(500, ResponseBody.create(null, new byte[0]));
+      () -> Response.error(500, ResponseBody.create(new byte[0], null));
 
   private NetworkBehavior(Random random) {
     this.random = random;

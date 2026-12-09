@@ -348,7 +348,7 @@ public final class CallTest {
                           throw new IOException("cause");
                         }
                       });
-              body = ResponseBody.create(body.contentType(), body.contentLength(), source);
+              body = ResponseBody.create(source, body.contentType(), body.contentLength());
               return response.newBuilder().body(body).build();
             })
             .build();
