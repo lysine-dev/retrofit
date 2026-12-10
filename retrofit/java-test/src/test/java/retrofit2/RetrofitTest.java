@@ -713,7 +713,7 @@ public final class RetrofitTest {
 
     server.enqueue(new MockResponse().setBody("Hi"));
 
-    RequestBody body = RequestBody.create(MediaType.get("text/plain"), "Hey");
+    RequestBody body = RequestBody.create("Hey", MediaType.get("text/plain"));
     Response<ResponseBody> response = example.postRequestBody(body).execute();
     assertThat(response.body().string()).isEqualTo("Hi");
 

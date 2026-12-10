@@ -43,6 +43,6 @@ final class MoshiRequestBodyConverter<T> implements Converter<T, RequestBody> {
     Buffer buffer = new Buffer();
     JsonWriter writer = JsonWriter.of(buffer);
     adapter.toJson(writer, value);
-    return RequestBody.create(MEDIA_TYPE, buffer.readByteString());
+    return RequestBody.create(buffer.readByteString(), MEDIA_TYPE);
   }
 }

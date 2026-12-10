@@ -95,7 +95,7 @@ public final class RequestFactoryTest {
       }
     }
 
-    RequestBody body = RequestBody.create(TEXT_PLAIN, "hi");
+    RequestBody body = RequestBody.create("hi", TEXT_PLAIN);
     Request request = buildRequest(Example.class, body);
     assertThat(request.method()).isEqualTo("CUSTOM2");
     assertThat(request.url().toString()).isEqualTo("http://example.com/foo");
@@ -951,7 +951,7 @@ public final class RequestFactoryTest {
         return null;
       }
     }
-    RequestBody body = RequestBody.create(TEXT_PLAIN, "hi");
+    RequestBody body = RequestBody.create("hi", TEXT_PLAIN);
     Request request = buildRequest(Example.class, body);
     assertThat(request.method()).isEqualTo("POST");
     assertThat(request.headers().size()).isEqualTo(0);
@@ -967,7 +967,7 @@ public final class RequestFactoryTest {
         return null;
       }
     }
-    RequestBody body = RequestBody.create(TEXT_PLAIN, "hi");
+    RequestBody body = RequestBody.create("hi", TEXT_PLAIN);
     Request request = buildRequest(Example.class, body);
     assertThat(request.method()).isEqualTo("PUT");
     assertThat(request.headers().size()).isEqualTo(0);
@@ -983,7 +983,7 @@ public final class RequestFactoryTest {
         return null;
       }
     }
-    RequestBody body = RequestBody.create(TEXT_PLAIN, "hi");
+    RequestBody body = RequestBody.create("hi", TEXT_PLAIN);
     Request request = buildRequest(Example.class, body);
     assertThat(request.method()).isEqualTo("PATCH");
     assertThat(request.headers().size()).isEqualTo(0);
@@ -1014,7 +1014,7 @@ public final class RequestFactoryTest {
         return null;
       }
     }
-    RequestBody body = RequestBody.create(TEXT_PLAIN, "hi");
+    RequestBody body = RequestBody.create("hi", TEXT_PLAIN);
     Request request = buildRequest(Example.class, body);
     assertThat(request.method()).isEqualTo("QUERY");
     assertThat(request.headers().size()).isEqualTo(0);
@@ -1938,7 +1938,7 @@ public final class RequestFactoryTest {
         return null;
       }
     }
-    RequestBody body = RequestBody.create(TEXT_PLAIN, "hi");
+    RequestBody body = RequestBody.create("hi", TEXT_PLAIN);
     Request request = buildRequest(Example.class, "http://example.com/foo/bar", body);
     assertThat(request.method()).isEqualTo("POST");
     assertThat(request.headers().size()).isEqualTo(0);
@@ -1954,7 +1954,7 @@ public final class RequestFactoryTest {
         return null;
       }
     }
-    RequestBody body = RequestBody.create(TEXT_PLAIN, "Hi!");
+    RequestBody body = RequestBody.create("Hi!", TEXT_PLAIN);
     Request request = buildRequest(Example.class, "pong", body);
     assertThat(request.method()).isEqualTo("POST");
     assertThat(request.headers().size()).isEqualTo(0);
@@ -2020,7 +2020,7 @@ public final class RequestFactoryTest {
         return null;
       }
     }
-    RequestBody body = RequestBody.create(TEXT_PLAIN, "Hi!");
+    RequestBody body = RequestBody.create("Hi!", TEXT_PLAIN);
     Request request = buildRequest(Example.class, "pong", body, "kat");
     assertThat(request.method()).isEqualTo("POST");
     assertThat(request.headers().size()).isEqualTo(0);
@@ -2038,7 +2038,7 @@ public final class RequestFactoryTest {
       }
     }
 
-    Request request = buildRequest(Example.class, "pong", RequestBody.create(TEXT_PLAIN, "kat"));
+    Request request = buildRequest(Example.class, "pong", RequestBody.create("kat", TEXT_PLAIN));
     assertThat(request.method()).isEqualTo("POST");
     assertThat(request.headers().size()).isEqualTo(0);
     assertThat(request.url().toString()).isEqualTo("http://example.com/foo/bar/");
@@ -2276,7 +2276,7 @@ public final class RequestFactoryTest {
     }
 
     MultipartBody.Part part =
-        MultipartBody.Part.createFormData("kit", "kit.txt", RequestBody.create(null, "kat"));
+        MultipartBody.Part.createFormData("kit", "kit.txt", RequestBody.create("kat", null));
     Request request = buildRequest(Example.class, part);
     assertThat(request.method()).isEqualTo("POST");
     assertThat(request.headers().size()).isEqualTo(0);
@@ -2377,7 +2377,7 @@ public final class RequestFactoryTest {
       }
     }
 
-    Request request = buildRequest(Example.class, "pong", RequestBody.create(TEXT_PLAIN, "kat"));
+    Request request = buildRequest(Example.class, "pong", RequestBody.create("kat", TEXT_PLAIN));
     assertThat(request.method()).isEqualTo("POST");
     assertThat(request.headers().size()).isEqualTo(0);
     assertThat(request.url().toString()).isEqualTo("http://example.com/foo/bar/");
@@ -2409,8 +2409,8 @@ public final class RequestFactoryTest {
     }
 
     Map<String, RequestBody> params = new LinkedHashMap<>();
-    params.put("ping", RequestBody.create(null, "pong"));
-    params.put("kit", RequestBody.create(null, "kat"));
+    params.put("ping", RequestBody.create("pong", null));
+    params.put("kit", RequestBody.create("kat", null));
 
     Request request = buildRequest(Example.class, params);
     assertThat(request.method()).isEqualTo("POST");
@@ -2442,8 +2442,8 @@ public final class RequestFactoryTest {
     }
 
     Map<String, RequestBody> params = new LinkedHashMap<>();
-    params.put("ping", RequestBody.create(null, "pong"));
-    params.put("kit", RequestBody.create(null, "kat"));
+    params.put("ping", RequestBody.create("pong", null));
+    params.put("kit", RequestBody.create("kat", null));
 
     Request request = buildRequest(Example.class, params);
     assertThat(request.method()).isEqualTo("POST");
@@ -2541,8 +2541,8 @@ public final class RequestFactoryTest {
     }
 
     Map<String, RequestBody> params = new LinkedHashMap<>();
-    params.put("ping", RequestBody.create(null, "pong"));
-    params.put(null, RequestBody.create(null, "kat"));
+    params.put("ping", RequestBody.create("pong", null));
+    params.put(null, RequestBody.create("kat", null));
 
     try {
       buildRequest(Example.class, params);
@@ -2567,7 +2567,7 @@ public final class RequestFactoryTest {
     }
 
     Map<String, RequestBody> params = new LinkedHashMap<>();
-    params.put("ping", RequestBody.create(null, "pong"));
+    params.put("ping", RequestBody.create("pong", null));
     params.put("kit", null);
 
     try {
@@ -3065,7 +3065,7 @@ public final class RequestFactoryTest {
         return null;
       }
     }
-    RequestBody body = RequestBody.create(TEXT_PLAIN, "hi");
+    RequestBody body = RequestBody.create("hi", TEXT_PLAIN);
     Request request = buildRequest(Example.class, body);
     assertThat(request.body().contentType().toString()).isEqualTo("text/not-plain");
   }
@@ -3095,7 +3095,7 @@ public final class RequestFactoryTest {
       }
     }
 
-    Request request = buildRequest(Example.class, "pong", RequestBody.create(TEXT_PLAIN, "kat"));
+    Request request = buildRequest(Example.class, "pong", RequestBody.create("kat", TEXT_PLAIN));
 
     RequestBody body = request.body();
     assertThat(request.body().contentType().toString()).isEqualTo("text/not-plain");
@@ -3110,7 +3110,7 @@ public final class RequestFactoryTest {
         return null;
       }
     }
-    RequestBody body = RequestBody.create(TEXT_PLAIN, "hi");
+    RequestBody body = RequestBody.create("hi", TEXT_PLAIN);
     try {
       buildRequest(Example.class, body);
       fail();
@@ -3157,7 +3157,7 @@ public final class RequestFactoryTest {
         return null;
       }
     }
-    RequestBody body = RequestBody.create(TEXT_PLAIN, "Plain");
+    RequestBody body = RequestBody.create("Plain", TEXT_PLAIN);
     Request request = buildRequest(Example.class, "text/not-plain", body);
     assertThat(request.body().contentType().toString()).isEqualTo("text/not-plain");
   }
@@ -3171,7 +3171,7 @@ public final class RequestFactoryTest {
         return null;
       }
     }
-    RequestBody body = RequestBody.create(TEXT_PLAIN, "hi");
+    RequestBody body = RequestBody.create("hi", TEXT_PLAIN);
     try {
       buildRequest(Example.class, "hello, world!", body);
       fail();

@@ -42,6 +42,6 @@ final class WireRequestBodyConverter<T extends Message<T, ?>> implements Convert
 
     Buffer buffer = new Buffer();
     adapter.encode(buffer, value);
-    return RequestBody.create(MEDIA_TYPE, buffer.snapshot());
+    return RequestBody.create(buffer.snapshot(), MEDIA_TYPE);
   }
 }

@@ -132,7 +132,7 @@ public final class ResponseTest {
   @Test
   public void error() {
     MediaType plainText = MediaType.get("text/plain; charset=utf-8");
-    ResponseBody errorBody = ResponseBody.create(plainText, "Broken!");
+    ResponseBody errorBody = ResponseBody.create("Broken!", plainText);
     Response<?> response = Response.error(400, errorBody);
     assertThat(response.raw()).isNotNull();
     assertThat(response.raw().body().contentType()).isEqualTo(plainText);
@@ -162,7 +162,7 @@ public final class ResponseTest {
 
   @Test
   public void errorWithSuccessCodeThrows() {
-    ResponseBody errorBody = ResponseBody.create(null, "Broken!");
+    ResponseBody errorBody = ResponseBody.create("Broken!", null);
     try {
       Response.error(200, errorBody);
       fail();
@@ -173,7 +173,7 @@ public final class ResponseTest {
 
   @Test
   public void errorWithRawResponse() {
-    ResponseBody errorBody = ResponseBody.create(null, "Broken!");
+    ResponseBody errorBody = ResponseBody.create("Broken!", null);
     Response<?> response = Response.error(errorBody, errorResponse);
     assertThat(response.raw()).isSameInstanceAs(errorResponse);
     assertThat(response.code()).isEqualTo(400);
@@ -196,7 +196,7 @@ public final class ResponseTest {
 
   @Test
   public void errorWithNullRawResponseThrows() {
-    ResponseBody errorBody = ResponseBody.create(null, "Broken!");
+    ResponseBody errorBody = ResponseBody.create("Broken!", null);
     try {
       Response.error(errorBody, null);
       fail();
@@ -207,7 +207,7 @@ public final class ResponseTest {
 
   @Test
   public void errorWithSuccessRawResponseThrows() {
-    ResponseBody errorBody = ResponseBody.create(null, "Broken!");
+    ResponseBody errorBody = ResponseBody.create("Broken!", null);
     try {
       Response.error(errorBody, successResponse);
       fail();

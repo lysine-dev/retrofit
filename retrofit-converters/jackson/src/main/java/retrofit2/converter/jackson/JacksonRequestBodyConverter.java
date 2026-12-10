@@ -39,6 +39,6 @@ final class JacksonRequestBodyConverter<T> implements Converter<T, RequestBody> 
     }
 
     byte[] bytes = adapter.writeValueAsBytes(value);
-    return RequestBody.create(mediaType, bytes);
+    return RequestBody.create(bytes, mediaType);
   }
 }

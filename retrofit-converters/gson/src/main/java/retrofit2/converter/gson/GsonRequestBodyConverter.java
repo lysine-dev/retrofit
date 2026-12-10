@@ -50,7 +50,7 @@ final class GsonRequestBodyConverter<T> implements Converter<T, RequestBody> {
 
     Buffer buffer = new Buffer();
     writeJson(buffer, gson, adapter, value);
-    return RequestBody.create(MEDIA_TYPE, buffer.readByteString());
+    return RequestBody.create(buffer.readByteString(), MEDIA_TYPE);
   }
 
   static <T> void writeJson(BufferedSink sink, Gson gson, TypeAdapter<T> adapter, T value)
