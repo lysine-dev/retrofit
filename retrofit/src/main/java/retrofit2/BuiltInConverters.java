@@ -37,7 +37,7 @@ final class BuiltInConverters extends Converter.Factory {
     if (type == Void.class) {
       return VoidResponseBodyConverter.INSTANCE;
     }
-    if (Utils.isUnit(type)) {
+    if (type == Unit.class) {
       return UnitResponseBodyConverter.INSTANCE;
     }
     return null;
