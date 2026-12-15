@@ -19,6 +19,7 @@ import com.google.common.truth.Truth.assertThat
 import java.io.IOException
 import java.lang.reflect.ParameterizedType
 import java.lang.reflect.Type
+import java.net.UnknownHostException
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.GlobalScope
@@ -341,26 +342,20 @@ class KotlinSuspendTest {
   fun checkedExceptionsAreNotSynchronouslyThrownForBody() = runBlocking {
     val retrofit =
       Retrofit.Builder()
-        .baseUrl("https://unresolved-host.com/")
+        .baseUrl(server.url("/"))
+        .addCallAdapterFactory(SynchronousEnqueueFailureCallAdapterFactory)
         .addConverterFactory(ToStringConverterFactory())
         .build()
     val example = retrofit.create(Service::class.java)
 
-    server.shutdown()
-
     // Run with a dispatcher that prevents yield from actually deferring work. An old workaround
     // for this problem relied on yield, but it is not guaranteed to prevent direct execution.
     withContext(DirectUnconfinedDispatcher) {
-      // The problematic behavior of the UnknownHostException being synchronously thrown is
-      // probabilistic based on thread preemption. Running a thousand times will almost always
-      // trigger it, so we run an order of magnitude more to be safe.
-      repeat(10000) {
-        try {
-          example.body()
-          fail()
-        } catch (_: IOException) {
-          // We expect IOException, the bad behavior will wrap this in UndeclaredThrowableException.
-        }
+      try {
+        example.body()
+        fail()
+      } catch (_: UnknownHostException) {
+        // We expect IOException, the bad behavior will wrap this in UndeclaredThrowableException.
       }
     }
   }
@@ -369,26 +364,20 @@ class KotlinSuspendTest {
   fun checkedExceptionsAreNotSynchronouslyThrownForResponse() = runBlocking {
     val retrofit =
       Retrofit.Builder()
-        .baseUrl("https://unresolved-host.com/")
+        .baseUrl(server.url("/"))
+        .addCallAdapterFactory(SynchronousEnqueueFailureCallAdapterFactory)
         .addConverterFactory(ToStringConverterFactory())
         .build()
     val example = retrofit.create(Service::class.java)
 
-    server.shutdown()
-
     // Run with a dispatcher that prevents yield from actually deferring work. An old workaround
     // for this problem relied on yield, but it is not guaranteed to prevent direct execution.
     withContext(DirectUnconfinedDispatcher) {
-      // The problematic behavior of the UnknownHostException being synchronously thrown is
-      // probabilistic based on thread preemption. Running a thousand times will almost always
-      // trigger it, so we run an order of magnitude more to be safe.
-      repeat(10000) {
-        try {
-          example.response()
-          fail()
-        } catch (_: IOException) {
-          // We expect IOException, the bad behavior will wrap this in UndeclaredThrowableException.
-        }
+      try {
+        example.response()
+        fail()
+      } catch (_: UnknownHostException) {
+        // We expect IOException, the bad behavior will wrap this in UndeclaredThrowableException.
       }
     }
   }
@@ -421,5 +410,38 @@ class KotlinSuspendTest {
     override fun isDispatchNeeded(context: CoroutineContext): Boolean = false
 
     override fun dispatch(context: CoroutineContext, block: Runnable) = block.run()
+  }
+
+  private object SynchronousEnqueueFailureCallAdapterFactory : CallAdapter.Factory() {
+    override fun get(
+      returnType: Type,
+      annotations: Array<out Annotation>,
+      retrofit: Retrofit,
+    ): CallAdapter<*, *>? {
+      val returnClass = getRawType(returnType)
+      if (returnClass != Call::class.java) {
+        return null
+      }
+      val delegate = retrofit.nextCallAdapter(this, returnType, annotations)
+      return SynchronousEnqueueFailureCallAdapter<Any?>(delegate)
+    }
+
+    private class SynchronousEnqueueFailureCallAdapter<T>(private val delegate: CallAdapter<*, *>) :
+      CallAdapter<T, Call<T>> {
+
+      override fun responseType(): Type = delegate.responseType()
+
+      override fun adapt(call: Call<T>): Call<T> {
+        return SynchronousEnqueueFailureCall(call)
+      }
+
+      private class SynchronousEnqueueFailureCall<T>(call: Call<T>) : Call<T> by call {
+        override fun enqueue(callback: Callback<T>) {
+          callback.onFailure(this, UnknownHostException("sync failure!"))
+        }
+
+        override fun clone(): Call<T> = this
+      }
+    }
   }
 }
