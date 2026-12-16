@@ -17,7 +17,7 @@
 
 **Fixed**
 
- - Nothing yet!
+ - Synchronous responses producing a `Result` with a custom `CallAdapter.Factory` no longer cause a `ClassCastException`.
 
 
 ## [3.0.0] - 2025-05-15
