@@ -25,6 +25,7 @@ import java.lang.reflect.Type;
 import javax.annotation.Nullable;
 import kotlin.Unit;
 import kotlin.coroutines.Continuation;
+import kotlin.coroutines.intrinsics.IntrinsicsKt;
 import okhttp3.ResponseBody;
 
 /** Adapts an invocation of an interface method into an HTTP call. */
@@ -242,15 +243,21 @@ abstract class HttpServiceMethod<ResponseT, ReturnT> extends ServiceMethod<Retur
       // declared on the interface method. To avoid the synchronous checked exception being wrapped
       // in an UndeclaredThrowableException, it is intercepted and supplied to a helper which will
       // force suspension to occur so that it can be instead delivered to the continuation to
-      // bypass this restriction.
+      // bypass this restriction. Furthermore, a custom call adapter might wrap this exception
+      // into a Kotlin Result and attempt to return it synchronously. Since Result is a value class,
+      // the returned value would need to be in unboxed form, but the use of call adapter and its
+      // generics produces a value in boxed form (producing a ClassCastException). Thus, any value
+      // which is not the suspension marker that is returned synchronously is also sent through
+      // the continuation via forced suspension.
+      Object result;
       try {
         if (isUnit) {
           //noinspection unchecked Checked by isUnit
-          return KotlinExtensions.awaitUnit((Call<Unit>) call, (Continuation<Unit>) continuation);
+          result = KotlinExtensions.awaitUnit((Call<Unit>) call, (Continuation<Unit>) continuation);
         } else if (isNullable) {
-          return KotlinExtensions.awaitNullable(call, continuation);
+          result = KotlinExtensions.awaitNullable(call, continuation);
         } else {
-          return KotlinExtensions.await(call, continuation);
+          result = KotlinExtensions.await(call, continuation);
         }
       } catch (VirtualMachineError | ThreadDeath | LinkageError e) {
         // Do not attempt to capture fatal throwables. This list is derived RxJava's `throwIfFatal`.
@@ -258,6 +265,9 @@ abstract class HttpServiceMethod<ResponseT, ReturnT> extends ServiceMethod<Retur
       } catch (Throwable e) {
         return KotlinExtensions.suspendAndThrow(e, continuation);
       }
+      return result != IntrinsicsKt.getCOROUTINE_SUSPENDED()
+          ? KotlinExtensions.suspendAndReturn((ResponseT) result, continuation)
+          : result;
     }
   }
 }

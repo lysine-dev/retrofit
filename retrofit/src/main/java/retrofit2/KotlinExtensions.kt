@@ -107,7 +107,7 @@ suspend fun <T> Call<T>.awaitResponse(): Response<T> {
 }
 
 /**
- * Force the calling coroutine to suspend before throwing [this].
+ * Force the calling coroutine to suspend before throwing [t].
  *
  * This is needed when a checked exception is synchronously caught in a [java.lang.reflect.Proxy]
  * invocation to avoid being wrapped in [java.lang.reflect.UndeclaredThrowableException].
@@ -115,10 +115,25 @@ suspend fun <T> Call<T>.awaitResponse(): Response<T> {
  * The implementation is derived from:
  * https://github.com/Kotlin/kotlinx.coroutines/pull/1667#issuecomment-556106349
  */
-internal suspend fun Throwable.suspendAndThrow(): Nothing {
+internal suspend fun suspendAndThrow(t: Throwable): Nothing {
   suspendCoroutineUninterceptedOrReturn<Nothing> { continuation ->
     Dispatchers.Default.dispatch(continuation.context) {
-      continuation.intercepted().resumeWithException(this@suspendAndThrow)
+      continuation.intercepted().resumeWithException(t)
+    }
+    COROUTINE_SUSPENDED
+  }
+}
+
+/**
+ * Force the calling coroutine to suspend before returning [result].
+ *
+ * The implementation is derived from:
+ * https://github.com/Kotlin/kotlinx.coroutines/pull/1667#issuecomment-556106349
+ */
+internal suspend fun <T> suspendAndReturn(result: T): T {
+  return suspendCoroutineUninterceptedOrReturn { continuation ->
+    Dispatchers.Default.dispatch(continuation.context) {
+      continuation.intercepted().resume(result)
     }
     COROUTINE_SUSPENDED
   }

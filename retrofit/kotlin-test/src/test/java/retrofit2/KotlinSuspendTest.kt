@@ -27,10 +27,12 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AFTER_REQUEST
 import okhttp3.mockwebserver.SocketPolicy.NO_RESPONSE
+import okio.Timeout
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Ignore
@@ -59,6 +61,12 @@ class KotlinSuspendTest {
     suspend fun params(@Path("a") a: String, @Path("b") b: String, @Path("c") c: String): String
 
     @GET("/") suspend fun bodyWithCallType(): Call<String>
+
+    @GET("/") suspend fun resultBody(): Result<String>
+
+    @GET("/") suspend fun resultBodyNullable(): Result<String?>
+
+    @GET("/") suspend fun resultUnit(): Result<Unit>
   }
 
   @Test
@@ -343,7 +351,9 @@ class KotlinSuspendTest {
     val retrofit =
       Retrofit.Builder()
         .baseUrl(server.url("/"))
-        .addCallAdapterFactory(SynchronousEnqueueFailureCallAdapterFactory)
+        .addCallAdapterFactory(
+          SynchronousEnqueueReplyCallAdapterFactory(Result.failure(UnknownHostException()))
+        )
         .addConverterFactory(ToStringConverterFactory())
         .build()
     val example = retrofit.create(Service::class.java)
@@ -365,7 +375,9 @@ class KotlinSuspendTest {
     val retrofit =
       Retrofit.Builder()
         .baseUrl(server.url("/"))
-        .addCallAdapterFactory(SynchronousEnqueueFailureCallAdapterFactory)
+        .addCallAdapterFactory(
+          SynchronousEnqueueReplyCallAdapterFactory(Result.failure(UnknownHostException()))
+        )
         .addConverterFactory(ToStringConverterFactory())
         .build()
     val example = retrofit.create(Service::class.java)
@@ -378,6 +390,72 @@ class KotlinSuspendTest {
         fail()
       } catch (_: UnknownHostException) {
         // We expect IOException, the bad behavior will wrap this in UndeclaredThrowableException.
+      }
+    }
+  }
+
+  @Test
+  fun bodyValueClassAlwaysDispatched(): Unit = runBlocking {
+    val retrofit =
+      Retrofit.Builder()
+        .baseUrl(server.url("/"))
+        .addCallAdapterFactory(ResultCallAdapterFactory)
+        .addCallAdapterFactory(
+          SynchronousEnqueueReplyCallAdapterFactory(Result.success(Response.success("Hi")))
+        )
+        .addConverterFactory(ToStringConverterFactory())
+        .build()
+    val example = retrofit.create(Service::class.java)
+
+    // Run with a dispatcher that prevents yield from actually deferring work. An old workaround
+    // for this problem relied on yield, but it is not guaranteed to prevent direct execution.
+    withContext(DirectUnconfinedDispatcher) {
+      example.resultBody().onSuccess {
+        // This function inlines the implicit type check assertion we want to test.
+      }
+    }
+  }
+
+  @Test
+  fun bodyNullableValueClassAlwaysDispatched(): Unit = runBlocking {
+    val retrofit =
+      Retrofit.Builder()
+        .baseUrl(server.url("/"))
+        .addCallAdapterFactory(ResultCallAdapterFactory)
+        .addCallAdapterFactory(
+          SynchronousEnqueueReplyCallAdapterFactory(Result.success(Response.success("Hi")))
+        )
+        .addConverterFactory(ToStringConverterFactory())
+        .build()
+    val example = retrofit.create(Service::class.java)
+
+    // Run with a dispatcher that prevents yield from actually deferring work. An old workaround
+    // for this problem relied on yield, but it is not guaranteed to prevent direct execution.
+    withContext(DirectUnconfinedDispatcher) {
+      example.resultBodyNullable().onSuccess {
+        // This function inlines the implicit type check assertion we want to test.
+      }
+    }
+  }
+
+  @Test
+  fun unitValueClassAlwaysDispatched(): Unit = runBlocking {
+    val retrofit =
+      Retrofit.Builder()
+        .baseUrl(server.url("/"))
+        .addCallAdapterFactory(ResultCallAdapterFactory)
+        .addCallAdapterFactory(
+          SynchronousEnqueueReplyCallAdapterFactory(Result.success(Response.success(Unit)))
+        )
+        .addConverterFactory(ToStringConverterFactory())
+        .build()
+    val example = retrofit.create(Service::class.java)
+
+    // Run with a dispatcher that prevents yield from actually deferring work. An old workaround
+    // for this problem relied on yield, but it is not guaranteed to prevent direct execution.
+    withContext(DirectUnconfinedDispatcher) {
+      example.resultUnit().onSuccess {
+        // This function inlines the implicit type check assertion we want to test.
       }
     }
   }
@@ -412,7 +490,9 @@ class KotlinSuspendTest {
     override fun dispatch(context: CoroutineContext, block: Runnable) = block.run()
   }
 
-  private object SynchronousEnqueueFailureCallAdapterFactory : CallAdapter.Factory() {
+  private class SynchronousEnqueueReplyCallAdapterFactory(
+    private val reply: Result<Response<Any>>
+  ) : CallAdapter.Factory() {
     override fun get(
       returnType: Type,
       annotations: Array<out Annotation>,
@@ -423,24 +503,103 @@ class KotlinSuspendTest {
         return null
       }
       val delegate = retrofit.nextCallAdapter(this, returnType, annotations)
-      return SynchronousEnqueueFailureCallAdapter<Any?>(delegate)
+      return SynchronousEnqueueFailureCallAdapter(delegate, reply)
     }
 
-    private class SynchronousEnqueueFailureCallAdapter<T>(private val delegate: CallAdapter<*, *>) :
-      CallAdapter<T, Call<T>> {
+    private class SynchronousEnqueueFailureCallAdapter<T>(
+      private val delegate: CallAdapter<*, *>,
+      private val reply: Result<Response<T>>,
+    ) : CallAdapter<T, Call<T>> {
 
       override fun responseType(): Type = delegate.responseType()
 
       override fun adapt(call: Call<T>): Call<T> {
-        return SynchronousEnqueueFailureCall(call)
+        return SynchronousEnqueueFailureCall(call, reply)
       }
 
-      private class SynchronousEnqueueFailureCall<T>(call: Call<T>) : Call<T> by call {
+      private class SynchronousEnqueueFailureCall<T>(
+        private val call: Call<T>,
+        private val reply: Result<Response<T>>,
+      ) : Call<T> by call {
         override fun enqueue(callback: Callback<T>) {
-          callback.onFailure(this, UnknownHostException("sync failure!"))
+          reply
+            .onSuccess {
+              callback.onResponse(this, it)
+            }
+            .onFailure {
+              callback.onFailure(this, it)
+            }
         }
 
-        override fun clone(): Call<T> = this
+        override fun clone(): Call<T> = SynchronousEnqueueFailureCall(call.clone(), reply)
+      }
+    }
+  }
+
+  private object ResultCallAdapterFactory : CallAdapter.Factory() {
+    override fun get(
+      returnType: Type,
+      annotations: Array<out Annotation?>,
+      retrofit: Retrofit,
+    ): CallAdapter<*, *>? {
+      val returnClass = getRawType(returnType)
+      if (returnClass != Call::class.java || returnType !is ParameterizedType) {
+        return null
+      }
+      val callType = getParameterUpperBound(0, returnType)
+      val callClass = getRawType(callType)
+      if (callClass != Result::class.java || callType !is ParameterizedType) {
+        return null
+      }
+      val resultType = getParameterUpperBound(0, callType)
+
+      val callOfBody = Utils.ParameterizedTypeImpl(null, Call::class.java, resultType)
+      val delegate = retrofit.callAdapter(callOfBody, annotations) as CallAdapter<Any, Call<Any>>
+      return ResultBodyCallAdapter(delegate, resultType)
+    }
+
+    private class ResultBodyCallAdapter<T>(
+      private val delegateAdapter: CallAdapter<T, Call<T>>,
+      private val responseType: Type,
+    ) : CallAdapter<T, Call<Result<T>>> {
+      override fun responseType() = responseType
+
+      override fun adapt(call: Call<T>): Call<Result<T>> {
+        val delegatedCall = delegateAdapter.adapt(call)
+        return ResultCall(delegatedCall)
+      }
+
+      private class ResultCall<T>(private val delegate: Call<T>) : Call<Result<T>> {
+        override fun enqueue(callback: Callback<Result<T>>) {
+          delegate.enqueue(
+            object : Callback<T> {
+              override fun onResponse(call: Call<T>, response: Response<T>) {
+                callback.onResponse(
+                  this@ResultCall,
+                  Response.success(Result.success(response.body()!!)),
+                )
+              }
+
+              override fun onFailure(call: Call<T>, t: Throwable) {
+                callback.onResponse(this@ResultCall, Response.success(Result.failure(t)))
+              }
+            }
+          )
+        }
+
+        override fun clone(): Call<Result<T>> = ResultCall(delegate)
+
+        override fun cancel(): Unit = delegate.cancel()
+
+        override fun isExecuted(): Boolean = delegate.isExecuted
+
+        override fun isCanceled(): Boolean = delegate.isCanceled
+
+        override fun request(): Request = delegate.request()
+
+        override fun timeout(): Timeout = delegate.timeout()
+
+        override fun execute(): Response<Result<T>> = TODO("Not implemented")
       }
     }
   }
