@@ -18,6 +18,7 @@
 **Fixed**
 
  - Synchronous responses producing a `Result` with a custom `CallAdapter.Factory` no longer cause a `ClassCastException`.
+ - Preserve `RequestBody.isOneShot()` and `isDuplex()` when overriding the `Content-Type` header.
 
 
 ## [3.0.0] - 2025-05-15
